@@ -1,360 +1,319 @@
-const chapters = [
+const poems = [
   [
-    { text: "я долго молчал не потому что забыл" },
-    { text: "просто понял что лишний в твоём списке дел" },
-    { text: "но если бы можно было вернуть хоть один вечер" },
-    { text: "я бы снова на тебя просто смотрел", accent: true }
+    { text: "я правда очень сильно тебя люблю", warm: true },
+    { text: "так что даже когда ты молчишь мне хватает" },
+    { text: "я запоминаю каждый твой взгляд" },
+    { text: "и каждый раз проигрываю заново" }
   ],
   [
-    { text: "у нас с тобой разный вес у слов" },
-    { text: "я строю смысл там где ты ставишь точку" },
-    { text: "и в каждом городе среди сотен шагов" },
-    { text: "я всё равно ищу твой почерк", accent: true }
+    { text: "мне бы хотелось сказать что всё просто" },
+    { text: "что я умею держать дистанцию ровно" },
+    { text: "но стоит тебе мелькнуть в ленте" },
+    { text: "и внутри всё срывается в ноль", warm: true }
   ],
   [
-    { text: "мне не нужно чтобы ты обещала" },
-    { text: "и не нужно жалеть что не вышло вдвоём" },
-    { text: "ты просто живёшь а я где-то сначала" },
-    { text: "опять догораю в своём", accent: true }
+    { text: "я бы отдал всё за один нормальный вечер" },
+    { text: "без догадок без этих глупых пауз" },
+    { text: "я тянусь к тебе как к свету в темноте" },
+    { text: "хотя сам знаю чем кончится сразу" }
   ],
   [
-    { text: "я вижу как быстро ты идёшь дальше" },
-    { text: "без оглядки на то что осталось за дверью" },
-    { text: "и в этом наверное даже нет фальши" },
-    { text: "просто я до сих пор в это верю", accent: true }
+    { text: "ты красивая до боли в висках", warm: true },
+    { text: "и слишком живая чтобы застрять в моём прошлом" },
+    { text: "я смотрю на нас со стороны" },
+    { text: "и вижу что мы из разных историй", cold: true }
   ],
   [
-    { text: "знаешь я никогда не умел красиво" },
-    { text: "держать за руку когда внутри шторм" },
-    { text: "но рядом с тобой даже быть уязвимым" },
-    { text: "казалось самым правильным выбором", accent: true }
+    { text: "я люблю тебя до самого дна", warm: true },
+    { text: "но уже не обманываю себя" },
+    { text: "у нас ничего не выйдет", cold: true },
+    { text: "и это не ты виновата а так бывает" }
   ],
   [
-    { text: "если спросят что было скажу ничего" },
-    { text: "только пара неровных строк в темноте" },
-    { text: "я люблю тебя даже зная что это" },
-    { text: "всё равно останется только во мне", accent: true }
+    { text: "пусть у тебя всё сложится легко", cold: true },
+    { text: "а я закрою вкладку и выдохну" },
+    { text: "очень сильно любил тебя", warm: true },
+    { text: "но отпускать всё равно придётся" }
   ]
 ];
 
 const intro = document.getElementById('intro');
-const story = document.getElementById('story');
-const finale = document.getElementById('finale');
-const startBtn = document.getElementById('startBtn');
-const restartBtn = document.getElementById('restartBtn');
-const stanzaWrap = document.getElementById('stanzaWrap');
-const chapterNum = document.getElementById('chapterNum');
-const progressFill = document.getElementById('progressFill');
-const hintText = document.getElementById('hintText');
-const soundToggle = document.getElementById('soundToggle');
-const soundLabel = document.getElementById('soundLabel');
+const chapters = document.getElementById('chapters');
+const ending = document.getElementById('ending');
+const openBtn = document.getElementById('openBtn');
+const againBtn = document.getElementById('againBtn');
+const poemBox = document.getElementById('poemBox');
+const stepLabel = document.getElementById('stepLabel');
+const bar = document.getElementById('bar');
+const hint = document.getElementById('hint');
+const audioBtn = document.getElementById('audioBtn');
+const audioLabel = document.getElementById('audioLabel');
 
-let index = 0;
-let animating = false;
+let idx = 0;
+let busy = false;
 let timers = [];
-let mode = 'drift'; // 'drift' | 'heart'
+let mode = 'constellation'; // 'constellation' | 'fading'
+let swipeX = 0, swipeY = 0, swiped = false;
 
-// ——— Нежный встроенный эмбиент через Web Audio API ———
-let audioCtx = null;
-let masterGain = null;
-let isMuted = false;
+// Мягкий синтезатор без внешних файлов
+let ctxAudio = null, gainNode = null, muted = false;
 
-function initAudio() {
-  if (audioCtx) return;
-  const AudioContext = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContext) return;
+function startAudio() {
+  if (ctxAudio) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  ctxAudio = new AC();
+  gainNode = ctxAudio.createGain();
+  gainNode.gain.value = 0.001;
+  gainNode.connect(ctxAudio.destination);
 
-  audioCtx = new AudioContext();
-  masterGain = audioCtx.createGain();
-  masterGain.gain.value = 0.0;
-  masterGain.connect(audioCtx.destination);
+  const lp = ctxAudio.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 520;
+  lp.connect(gainNode);
 
-  const filter = audioCtx.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.value = 420;
-  filter.connect(masterGain);
-
-  // Тёплый аккорд (Am7 / Fmaj7 настроение)
-  const freqs = [110, 164.81, 220, 261.63, 329.63];
-  freqs.forEach((f, i) => {
-    const osc = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+  [146.83, 220, 261.63, 329.63, 392].forEach((f, i) => {
+    const osc = ctxAudio.createOscillator();
+    const g = ctxAudio.createGain();
+    osc.type = i % 2 ? 'sine' : 'triangle';
     osc.frequency.value = f;
-    g.gain.value = 0.032 / (i * 0.4 + 1);
+    g.gain.value = 0.035 / (i * 0.45 + 1);
     osc.connect(g);
-    g.connect(filter);
+    g.connect(lp);
     osc.start();
   });
 
-  masterGain.gain.linearRampToValueAtTime(0.42, audioCtx.currentTime + 2.8);
+  gainNode.gain.exponentialRampToValueAtTime(0.35, ctxAudio.currentTime + 2.4);
 }
 
-soundToggle.addEventListener('click', (e) => {
+audioBtn.addEventListener('click', (e) => {
   e.stopPropagation();
-  if (!audioCtx) return;
-  isMuted = !isMuted;
-  soundToggle.classList.toggle('muted', isMuted);
-  soundLabel.textContent = isMuted ? 'звук выкл' : 'звук вкл';
-  masterGain.gain.linearRampToValueAtTime(isMuted ? 0 : 0.42, audioCtx.currentTime + 0.5);
+  if (!ctxAudio) return;
+  muted = !muted;
+  audioBtn.classList.toggle('off', muted);
+  audioLabel.textContent = muted ? 'тихо' : 'звук';
+  gainNode.gain.linearRampToValueAtTime(muted ? 0.0001 : 0.35, ctxAudio.currentTime + 0.4);
 });
 
-// ——— Навигация по экранам ———
 function clearTimers() {
   timers.forEach(clearTimeout);
   timers = [];
 }
 
-function showScreen(target) {
-  [intro, story, finale].forEach(s => s.classList.remove('active'));
+function setScreen(target) {
+  [intro, chapters, ending].forEach(s => s.classList.remove('active'));
   target.classList.add('active');
 }
 
-function renderChapter(i) {
+function renderPoem(i) {
   clearTimers();
-  animating = true;
-  stanzaWrap.innerHTML = '';
+  busy = true;
+  poemBox.innerHTML = '';
 
-  chapterNum.textContent = `${String(i + 1).padStart(2, '0')} / ${String(chapters.length).padStart(2, '0')}`;
-  progressFill.style.width = `${((i + 1) / chapters.length) * 100}%`;
-  hintText.style.opacity = '0';
+  stepLabel.textContent = `${String(i + 1).padStart(2, '0')} / ${String(poems.length).padStart(2, '0')}`;
+  bar.style.width = `${((i + 1) / poems.length) * 100}%`;
+  hint.style.opacity = '0';
 
-  const lines = chapters[i];
-  lines.forEach((item, idx) => {
+  const lines = poems[i];
+  lines.forEach((item, k) => {
     const p = document.createElement('p');
-    p.className = 'line' + (item.accent ? ' accent' : '');
+    p.className = 'verse' + (item.warm ? ' warm' : '') + (item.cold ? ' cold' : '');
     p.textContent = item.text;
-    stanzaWrap.appendChild(p);
+    poemBox.appendChild(p);
 
     const t = setTimeout(() => {
-      p.classList.add('show');
-      if (idx === lines.length - 1) {
-        animating = false;
-        hintText.textContent = i === chapters.length - 1 ? 'тапни чтобы увидеть финал' : 'тапни чтобы дальше';
-        hintText.style.opacity = '';
+      p.classList.add('in');
+      if (k === lines.length - 1) {
+        busy = false;
+        hint.textContent = i === poems.length - 1 ? 'тапни чтобы закрыть' : 'тапни или свайпни';
+        hint.style.opacity = '0.75';
       }
-    }, 300 + idx * 800);
-
+    }, 260 + k * 760);
     timers.push(t);
   });
 }
 
-function advance() {
-  if (animating) {
+function nextPoem() {
+  if (busy) {
     clearTimers();
-    document.querySelectorAll('.line').forEach(el => el.classList.add('show'));
-    animating = false;
-    hintText.textContent = index === chapters.length - 1 ? 'тапни чтобы увидеть финал' : 'тапни чтобы дальше';
-    hintText.style.opacity = '';
+    document.querySelectorAll('.verse').forEach(el => el.classList.add('in'));
+    busy = false;
+    hint.textContent = idx === poems.length - 1 ? 'тапни чтобы закрыть' : 'тапни или свайпни';
+    hint.style.opacity = '0.75';
     return;
   }
 
-  if (index < chapters.length - 1) {
-    index++;
-    renderChapter(index);
+  if (idx < poems.length - 1) {
+    idx++;
+    renderPoem(idx);
   } else {
-    mode = 'heart';
-    assignHeartTargets();
-    spawnPulse(width / 2, height * 0.42);
-    showScreen(finale);
+    mode = 'fading';
+    setScreen(ending);
   }
 }
 
-startBtn.addEventListener('click', () => {
-  initAudio();
-  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-  soundToggle.classList.add('visible');
+function prevPoem() {
+  if (idx > 0) {
+    idx--;
+    renderPoem(idx);
+  }
+}
 
-  spawnPulse(width / 2, height / 2);
-  mode = 'drift';
-  index = 0;
-  showScreen(story);
-  setTimeout(() => renderChapter(0), 420);
+openBtn.addEventListener('click', () => {
+  startAudio();
+  if (ctxAudio && ctxAudio.state === 'suspended') ctxAudio.resume();
+  audioBtn.classList.add('show');
+  mode = 'constellation';
+  idx = 0;
+  setScreen(chapters);
+  setTimeout(() => renderPoem(0), 380);
 });
 
-story.addEventListener('click', (e) => {
-  spawnPulse(e.clientX, e.clientY);
-  advance();
+chapters.addEventListener('touchstart', (e) => {
+  const t = e.changedTouches[0];
+  swipeX = t.clientX;
+  swipeY = t.clientY;
+  swiped = false;
+}, { passive: true });
+
+chapters.addEventListener('touchend', (e) => {
+  const t = e.changedTouches[0];
+  const dx = t.clientX - swipeX;
+  const dy = t.clientY - swipeY;
+  if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+    swiped = true;
+    burst(t.clientX, t.clientY);
+    if (dx < 0) nextPoem();
+    else prevPoem();
+  }
+}, { passive: true });
+
+chapters.addEventListener('click', (e) => {
+  if (swiped) { swiped = false; return; }
+  burst(e.clientX, e.clientY);
+  nextPoem();
 });
 
-restartBtn.addEventListener('click', () => {
-  mode = 'drift';
-  index = 0;
-  showScreen(intro);
+againBtn.addEventListener('click', () => {
+  mode = 'constellation';
+  idx = 0;
+  setScreen(intro);
 });
 
-// ——— Интерактивный Canvas: звёзды, волны света и сборка сердца ———
-const canvas = document.getElementById('scene');
+// Созвездия и тонкие нити между искрами
+const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
-let width = window.innerWidth;
-let height = window.innerHeight;
+let w = window.innerWidth, h = window.innerHeight;
 let dpr = Math.min(window.devicePixelRatio || 1, 2);
+const nodes = [];
+const sparks = [];
+let pointer = { x: w * 0.5, y: h * 0.45, active: false };
 
-const PARTICLE_COUNT = 260;
-const particles = [];
-const trails = [];
-const ripples = [];
-let tiltX = 0, tiltY = 0;
-let time = 0;
-
-function resize() {
-  width = window.innerWidth;
-  height = window.innerHeight;
+function resizeCanvas() {
+  w = window.innerWidth;
+  h = window.innerHeight;
   dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.floor(width * dpr);
-  canvas.height = Math.floor(height * dpr);
+  canvas.width = Math.floor(w * dpr);
+  canvas.height = Math.floor(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (mode === 'heart') assignHeartTargets();
 }
 
-function initParticles() {
-  particles.length = 0;
-  for (let i = 0; i < PARTICLE_COUNT; i++) {
-    const isWarm = i % 3 !== 0;
-    particles.push({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.28,
-      vy: -Math.random() * 0.25 - 0.05,
-      r: Math.random() * 1.8 + 0.5,
-      alpha: Math.random() * 0.65 + 0.18,
-      color: isWarm ? [230, 207, 163] : [217, 167, 160],
-      tx: width / 2,
-      ty: height / 2,
-      depth: Math.random() * 0.9 + 0.2
+function initNodes() {
+  nodes.length = 0;
+  const count = Math.min(68, Math.max(36, Math.floor((w * h) / 11000)));
+  for (let i = 0; i < count; i++) {
+    nodes.push({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.42,
+      vy: (Math.random() - 0.5) * 0.42,
+      r: Math.random() * 1.8 + 0.6,
+      rose: i % 2 === 0
     });
   }
 }
 
-function assignHeartTargets() {
-  const scale = Math.min(width, height) * 0.022;
-  const cx = width / 2;
-  const cy = height * 0.36;
-
-  particles.forEach((p, i) => {
-    const t = (i / PARTICLE_COUNT) * Math.PI * 2;
-    const fill = Math.pow(Math.random(), 0.35);
-    const hx = 16 * Math.pow(Math.sin(t), 3);
-    const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-    p.tx = cx + hx * scale * fill;
-    p.ty = cy + hy * scale * fill;
-  });
-}
-
-function spawnPulse(x, y) {
-  ripples.push({ x, y, r: 8, alpha: 0.45 });
-  for (let i = 0; i < 14; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const sp = Math.random() * 2.2 + 0.8;
-    trails.push({
-      x, y,
-      vx: Math.cos(a) * sp,
-      vy: Math.sin(a) * sp,
-      life: 1,
-      r: Math.random() * 1.8 + 0.6
-    });
+function burst(x, y) {
+  for (let i = 0; i < 18; i++) {
+    const a = (Math.PI * 2 * i) / 18 + Math.random() * 0.2;
+    const sp = Math.random() * 2.6 + 0.8;
+    sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1 });
   }
 }
 
-window.addEventListener('resize', resize, { passive: true });
-
+window.addEventListener('resize', () => { resizeCanvas(); initNodes(); }, { passive: true });
 window.addEventListener('pointermove', (e) => {
-  trails.push({
-    x: e.clientX,
-    y: e.clientY,
-    vx: (Math.random() - 0.5) * 0.6,
-    vy: (Math.random() - 0.5) * 0.6 - 0.3,
-    life: 0.85,
-    r: Math.random() * 1.6 + 0.4
-  });
-}, { passive: true });
-
-window.addEventListener('pointerdown', (e) => {
-  if (mode === 'heart') spawnPulse(e.clientX, e.clientY);
-}, { passive: true });
-
-window.addEventListener('deviceorientation', (e) => {
-  if (e.gamma !== null && e.beta !== null) {
-    tiltX = Math.max(-22, Math.min(22, (e.gamma / 30) * 18));
-    tiltY = Math.max(-22, Math.min(22, ((e.beta - 45) / 30) * 18));
+  pointer.x = e.clientX;
+  pointer.y = e.clientY;
+  pointer.active = true;
+  if (Math.random() < 0.45) {
+    sparks.push({
+      x: e.clientX,
+      y: e.clientY,
+      vx: (Math.random() - 0.5) * 0.8,
+      vy: (Math.random() - 0.5) * 0.8 - 0.4,
+      life: 0.75
+    });
   }
 }, { passive: true });
 
-function render() {
-  time += 0.016;
-  ctx.clearRect(0, 0, width, height);
+function draw() {
+  ctx.clearRect(0, 0, w, h);
+  const linkDist = Math.min(135, Math.max(95, w * 0.28));
 
-  // Мягкое дыхание сердца в финале
-  const beat = 1 + Math.sin(time * 2.6) * 0.045;
-  const cx = width / 2;
-  const cy = height * 0.36;
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i];
+    n.x += n.vx;
+    n.y += n.vy;
+    if (n.x < 0 || n.x > w) n.vx *= -1;
+    if (n.y < 0 || n.y > h) n.vy *= -1;
 
-  if (mode === 'heart') {
-    const glow = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.min(width, height) * 0.36);
-    glow.addColorStop(0, `rgba(217, 167, 160, ${0.14 + Math.sin(time * 2.6) * 0.04})`);
-    glow.addColorStop(1, 'rgba(5, 5, 7, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, width, height);
-  }
-
-  for (const p of particles) {
-    if (mode === 'heart') {
-      const targetX = cx + (p.tx - cx) * beat;
-      const targetY = cy + (p.ty - cy) * beat;
-      p.x += (targetX - p.x) * 0.045;
-      p.y += (targetY - p.y) * 0.045;
-    } else {
-      p.x += p.vx;
-      p.y += p.vy;
-      if (p.y < -12) { p.y = height + 12; p.x = Math.random() * width; }
-      if (p.x < -12) p.x = width + 12;
-      if (p.x > width + 12) p.x = -12;
+    if (pointer.active && mode === 'constellation') {
+      const dx = pointer.x - n.x;
+      const dy = pointer.y - n.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 150 && d > 1) {
+        n.x += (dx / d) * 0.35;
+        n.y += (dy / d) * 0.35;
+      }
     }
 
-    const px = p.x + tiltX * p.depth * (mode === 'heart' ? 0.35 : 1);
-    const py = p.y + tiltY * p.depth * (mode === 'heart' ? 0.35 : 1);
-
     ctx.beginPath();
-    ctx.arc(px, py, p.r, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(${p.color[0]}, ${p.color[1]}, ${p.color[2]}, ${p.alpha})`;
+    ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+    ctx.fillStyle = n.rose ? 'rgba(227, 154, 168, 0.7)' : 'rgba(240, 201, 155, 0.65)';
+    ctx.fill();
+
+    for (let j = i + 1; j < nodes.length; j++) {
+      const m = nodes[j];
+      const dist = Math.hypot(n.x - m.x, n.y - m.y);
+      if (dist < linkDist) {
+        const alpha = (1 - dist / linkDist) * (mode === 'fading' ? 0.08 : 0.22);
+        ctx.beginPath();
+        ctx.moveTo(n.x, n.y);
+        ctx.lineTo(m.x, m.y);
+        ctx.strokeStyle = `rgba(227, 154, 168, ${alpha})`;
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+      }
+    }
+  }
+
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i];
+    s.x += s.vx;
+    s.y += s.vy;
+    s.life -= 0.025;
+    if (s.life <= 0) { sparks.splice(i, 1); continue; }
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 1.8 * s.life, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(240, 201, 155, ${s.life * 0.85})`;
     ctx.fill();
   }
 
-  // Волны от касаний
-  for (let i = ripples.length - 1; i >= 0; i--) {
-    const r = ripples[i];
-    r.r += 4.2;
-    r.alpha -= 0.012;
-    if (r.alpha <= 0) {
-      ripples.splice(i, 1);
-      continue;
-    }
-    ctx.beginPath();
-    ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(230, 207, 163, ${r.alpha})`;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  }
-
-  // Искры за пальцем
-  for (let i = trails.length - 1; i >= 0; i--) {
-    const t = trails[i];
-    t.x += t.vx;
-    t.y += t.vy;
-    t.life -= 0.028;
-    if (t.life <= 0) {
-      trails.splice(i, 1);
-      continue;
-    }
-    ctx.beginPath();
-    ctx.arc(t.x, t.y, t.r * t.life, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(230, 207, 163, ${t.life * 0.65})`;
-    ctx.fill();
-  }
-
-  requestAnimationFrame(render);
+  requestAnimationFrame(draw);
 }
 
-resize();
-initParticles();
-render();
+resizeCanvas();
+initNodes();
+draw();
+
