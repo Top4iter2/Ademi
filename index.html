@@ -3,55 +3,30 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#09070d">
-  <title>очень сильно но в пустоту</title>
+  <meta name="theme-color" content="#07060a">
+  <title>в одну сторону</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="canvas" aria-hidden="true"></canvas>
-  <div class="aura" aria-hidden="true"></div>
+  <canvas id="galaxy" aria-hidden="true"></canvas>
   <div class="grain" aria-hidden="true"></div>
 
-  <button id="audioBtn" class="audio-pill" type="button">
-    <span class="audio-wave"></span>
-    <span id="audioLabel">звук</span>
-  </button>
-
-  <main id="stage">
-    <section id="intro" class="screen active">
-      <p class="stamp">00:14</p>
-      <h1 class="hero">я правда<br>очень сильно<br>тебя люблю</h1>
-      <p class="sub">просто дочитай до конца</p>
-      <button id="openBtn" class="seal-btn" type="button">
-        <span>открыть</span>
-      </button>
+  <main id="app">
+    <section id="gate" class="view active">
+      <p class="tag">00:14</p>
+      <h1 class="gate-title">амина<br><em>открой</em></h1>
+      <button id="enterBtn" class="seal" type="button">войти</button>
     </section>
 
-    <section id="chapters" class="screen" aria-live="polite">
-      <div class="hud">
-        <span id="stepLabel">01 / 06</span>
-        <div class="track"><div id="bar"></div></div>
+    <section id="canvasView" class="view">
+      <div class="confession">
+        <p class="love-line">я правда очень сильно тебя люблю</p>
+        <p class="truth-line">но всё равно понимаю что у нас ничего не выйдет</p>
       </div>
-
-      <article id="poemBox" class="poem-box"></article>
-
-      <div class="nav-hint">
-        <span id="hint">тапни или свайпни</span>
-      </div>
-    </section>
-
-    <section id="ending" class="screen">
-      <p class="stamp">тишина</p>
-      <h2 class="ending-title">
-        я люблю тебя<br>
-        <em>но всё равно понимаю</em><br>
-        что у нас ничего не выйдет
-      </h2>
-      <p class="ending-sub">и это не злость это просто факт</p>
-      <button id="againBtn" class="link-btn" type="button">ещё раз</button>
+      <button id="resetBtn" class="ghost" type="button">закрыть</button>
     </section>
   </main>
 
