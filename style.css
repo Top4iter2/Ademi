@@ -1,15 +1,14 @@
 :root {
-  --bg: #09070d;
-  --ink: #f6efe9;
-  --rose: #e39aa8;
-  --amber: #f0c99b;
-  --violet: #7b5ea7;
-  --dim: rgba(246, 239, 233, 0.5);
-  --hairline: rgba(246, 239, 233, 0.16);
-  --safe-t: env(safe-area-inset-top, 0px);
-  --safe-b: env(safe-area-inset-bottom, 0px);
-  --safe-l: env(safe-area-inset-left, 0px);
-  --safe-r: env(safe-area-inset-right, 0px);
+  --bg: #07060a;
+  --ink: #f4eee8;
+  --rose: #e09aa8;
+  --gold: #ebd0a3;
+  --muted: rgba(244, 238, 232, 0.56);
+  --line: rgba(244, 238, 232, 0.18);
+  --st: env(safe-area-inset-top, 0px);
+  --sb: env(safe-area-inset-bottom, 0px);
+  --sl: env(safe-area-inset-left, 0px);
+  --sr: env(safe-area-inset-right, 0px);
 }
 
 * {
@@ -30,7 +29,7 @@ html, body {
   overscroll-behavior: none;
 }
 
-#canvas {
+#galaxy {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -39,281 +38,129 @@ html, body {
   display: block;
 }
 
-.aura {
-  position: fixed;
-  inset: -18%;
-  z-index: 1;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 22% 28%, rgba(227, 154, 168, 0.22), transparent 46%),
-    radial-gradient(circle at 78% 68%, rgba(123, 94, 167, 0.22), transparent 52%),
-    radial-gradient(circle at 52% 45%, rgba(240, 201, 155, 0.11), transparent 60%);
-  filter: blur(26px);
-  animation: driftAura 14s ease-in-out infinite alternate;
-}
-
 .grain {
   position: fixed;
   inset: 0;
-  z-index: 2;
+  z-index: 1;
   pointer-events: none;
   opacity: 0.045;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-.audio-pill {
-  position: fixed;
-  top: calc(16px + var(--safe-t));
-  right: calc(18px + var(--safe-r));
-  z-index: 10;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--hairline);
-  background: rgba(16, 12, 24, 0.55);
-  backdrop-filter: blur(10px);
-  color: var(--ink);
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  text-transform: lowercase;
-  cursor: pointer;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.5s ease, border-color 0.3s ease;
-}
-
-.audio-pill.show {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.audio-wave {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--rose);
-  box-shadow: 0 0 12px var(--rose);
-}
-
-.audio-pill.off .audio-wave {
-  background: var(--dim);
-  box-shadow: none;
-}
-
-#stage {
+#app {
   position: relative;
-  z-index: 3;
+  z-index: 2;
   width: 100%;
   height: 100dvh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
-.screen {
+.view {
   position: absolute;
   inset: 0;
-  width: 100%;
-  max-width: 560px;
-  margin: 0 auto;
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
   padding:
-    calc(28px + var(--safe-t))
-    calc(24px + var(--safe-r))
-    calc(28px + var(--safe-b))
-    calc(24px + var(--safe-l));
+    calc(28px + var(--st))
+    calc(22px + var(--sr))
+    calc(28px + var(--sb))
+    calc(22px + var(--sl));
   opacity: 0;
   pointer-events: none;
-  transform: translateY(18px);
-  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scale(0.98);
+  transition: opacity 0.85s ease, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.screen.active {
+.view.active {
   opacity: 1;
   pointer-events: auto;
-  transform: translateY(0);
+  transform: scale(1);
 }
 
-.stamp {
+.tag {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 11px;
   letter-spacing: 0.24em;
-  color: var(--amber);
-  text-transform: lowercase;
+  color: var(--gold);
   margin-bottom: 18px;
 }
 
-#intro {
-  align-items: center;
+.gate-title {
   text-align: center;
-}
-
-.hero {
-  font-size: clamp(2.4rem, 10.6vw, 3.85rem);
+  font-size: clamp(2.6rem, 12vw, 4.4rem);
   font-weight: 300;
-  line-height: 1.08;
-  letter-spacing: -0.02em;
-  margin-bottom: 16px;
-  text-shadow: 0 12px 42px rgba(227, 154, 168, 0.22);
-}
-
-.sub {
-  font-size: clamp(1.1rem, 4.5vw, 1.35rem);
-  font-style: italic;
-  color: var(--dim);
+  line-height: 1.02;
   margin-bottom: 44px;
 }
 
-.seal-btn {
-  width: 124px;
-  height: 124px;
+.gate-title em {
+  color: var(--rose);
+  font-style: italic;
+}
+
+.seal {
+  width: 116px;
+  height: 116px;
   border-radius: 50%;
-  border: 1px solid rgba(227, 154, 168, 0.45);
-  background: radial-gradient(circle at 35% 30%, rgba(227, 154, 168, 0.28), rgba(123, 94, 167, 0.08) 70%);
+  border: 1px solid rgba(224, 154, 168, 0.45);
+  background: radial-gradient(circle at 35% 30%, rgba(224, 154, 168, 0.24), rgba(7, 6, 10, 0.2) 72%);
   color: var(--ink);
   font-family: 'IBM Plex Mono', monospace;
   font-size: 11px;
   letter-spacing: 0.22em;
   text-transform: lowercase;
   cursor: pointer;
-  box-shadow: 0 0 48px rgba(227, 154, 168, 0.16);
-  transition: transform 0.35s ease, box-shadow 0.35s ease;
+  box-shadow: 0 0 46px rgba(224, 154, 168, 0.14);
 }
 
-.seal-btn:active {
-  transform: scale(0.92);
-  box-shadow: 0 0 70px rgba(227, 154, 168, 0.35);
+.seal:active {
+  transform: scale(0.93);
 }
 
-#chapters {
-  justify-content: space-between;
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
+#canvasView {
+  justify-content: flex-end;
+  padding-bottom: calc(44px + var(--sb));
+  pointer-events: none;
 }
 
-.hud {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding-right: 88px;
+#canvasView.active .confession,
+#canvasView.active .ghost {
+  pointer-events: auto;
 }
 
-#stepLabel {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 11px;
-  color: var(--dim);
-  white-space: nowrap;
-}
-
-.track {
-  flex: 1;
-  height: 2px;
-  border-radius: 999px;
-  background: var(--hairline);
-  overflow: hidden;
-}
-
-#bar {
-  height: 100%;
-  width: 0%;
-  background: linear-gradient(90deg, var(--rose), var(--amber));
-  transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.poem-box {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: clamp(12px, 2.6vh, 22px);
-  padding: 20px 0;
-}
-
-.verse {
-  font-size: clamp(1.5rem, 6.6vw, 2.3rem);
-  font-weight: 400;
-  line-height: 1.28;
-  opacity: 0;
-  transform: translateY(16px);
-  filter: blur(7px);
-  transition: opacity 0.85s ease, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), filter 0.85s ease;
-}
-
-.verse.in {
-  opacity: 1;
-  transform: translateY(0);
-  filter: blur(0);
-}
-
-.verse.warm {
-  font-style: italic;
-  color: var(--rose);
-}
-
-.verse.cold {
-  font-style: italic;
-  color: var(--amber);
-}
-
-.nav-hint {
-  min-height: 24px;
-  display: flex;
-  justify-content: center;
-}
-
-#hint {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 10px;
-  letter-spacing: 0.22em;
-  color: var(--dim);
-  text-transform: lowercase;
-}
-
-#ending {
-  align-items: center;
+.confession {
   text-align: center;
+  max-width: 520px;
+  margin-bottom: 26px;
+  padding: 14px 18px;
+  background: linear-gradient(180deg, rgba(7, 6, 10, 0), rgba(7, 6, 10, 0.72) 45%, rgba(7, 6, 10, 0.88));
 }
 
-.ending-title {
-  font-size: clamp(1.95rem, 8.2vw, 3.1rem);
-  font-weight: 300;
-  line-height: 1.22;
-  margin-bottom: 16px;
-}
-
-.ending-title em {
+.love-line {
+  font-size: clamp(1.55rem, 6.8vw, 2.35rem);
+  font-style: italic;
   color: var(--rose);
-  font-style: italic;
+  line-height: 1.22;
+  margin-bottom: 8px;
 }
 
-.ending-sub {
-  font-size: clamp(1.05rem, 4.2vw, 1.25rem);
-  font-style: italic;
-  color: var(--dim);
-  margin-bottom: 34px;
+.truth-line {
+  font-size: clamp(1.05rem, 4.3vw, 1.32rem);
+  color: var(--muted);
+  line-height: 1.35;
 }
 
-.link-btn {
-  min-height: 44px;
-  padding: 10px 24px;
+.ghost {
+  min-height: 42px;
+  padding: 8px 22px;
   border-radius: 999px;
-  border: 1px solid var(--hairline);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  background: rgba(7, 6, 10, 0.55);
   color: var(--ink);
   font-family: 'IBM Plex Mono', monospace;
   font-size: 10px;
   letter-spacing: 0.2em;
   text-transform: lowercase;
   cursor: pointer;
-}
-
-@keyframes driftAura {
-  0% { transform: translate3d(-2%, -2%, 0) scale(1); }
-  100% { transform: translate3d(3%, 2%, 0) scale(1.08); }
 }
